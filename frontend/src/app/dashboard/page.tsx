@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useCallback } from "react";
 import Link from "next/link";
 import { api } from "../lib/api";
 import {
@@ -21,10 +21,13 @@ export default function DashboardPage() {
   const [stats, setStats] = useState<StatRow[]>([]);
   const [selectedEmail, setSelectedEmail] = useState<string | null>(null);
   const [selectedText, setSelectedText] = useState<string | null>(null);
+  const [selectedDate, setSelectedDate] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
 
-  async function load() {
+  const [detailsCache, setDetailsCache] = useState<Record<string, string>>({});
+
+  const load = useCallback(async () => {
     setLoading(true);
     setError(null);
     try {
@@ -41,25 +44,38 @@ export default function DashboardPage() {
     } finally {
       setLoading(false);
     }
-  }
+  }, []);
 
   useEffect(() => {
     load();
-  }, []);
+  }, [load]);
 
-  async function openDetail(email: string) {
-    setSelectedEmail(email);
-    setSelectedText("Cargando detalles...");
-    try {
-      const d = await api.byEmail(email);
-      setSelectedText(
-        d.motivation_text ||
-          "El usuario no dejo ningún comentario sobre su motivación.",
-      );
-    } catch {
-      setSelectedText("No se pudo cargar el detalle.");
-    }
-  }
+  const openDetail = useCallback(
+    async (email: string, date: string) => {
+      setSelectedEmail(email);
+      setSelectedDate(date);
+
+      // Si ya lo tenemos en caché, usamos ese valor y no consultamos
+      if (detailsCache[email]) {
+        setSelectedText(detailsCache[email]);
+        return;
+      }
+
+      setSelectedText("Cargando detalles...");
+      try {
+        const d = await api.byEmail(email);
+        const text =
+          d.motivation_text ||
+          "El usuario no dejo ningún comentario sobre su motivación.";
+
+        setDetailsCache((prev) => ({ ...prev, [email]: text }));
+        setSelectedText(text);
+      } catch {
+        setSelectedText("No se pudo cargar el detalle.");
+      }
+    },
+    [detailsCache],
+  );
 
   return (
     <main className="min-h-screen p-6 md:p-12">
@@ -171,7 +187,7 @@ export default function DashboardPage() {
                       transition-all cursor-pointer animate-slide-in
                       ${selectedEmail === r.email ? "bg-indigo-50 border-indigo-200 ring-1 ring-indigo-200" : "bg-white"}
                     `}
-                    onClick={() => openDetail(r.email)}
+                    onClick={() => openDetail(r.email, r.created_at)}
                     style={{ animationDelay: `${i * 100}ms` }}
                   >
                     <div className="flex items-center gap-3">
@@ -184,10 +200,7 @@ export default function DashboardPage() {
                         <p className="font-medium text-slate-800">{r.email}</p>
                         <p className="text-xs text-slate-400">
                           ID de respuesta:{" "}
-                          {Math.random()
-                            .toString(36)
-                            .substr(2, 9)
-                            .toUpperCase()}
+                          {Math.random().toString(36).toUpperCase()}
                         </p>
                       </div>
                     </div>
@@ -232,9 +245,11 @@ export default function DashboardPage() {
                 </div>
 
                 <div className="pt-4 mt-4 border-t border-slate-200">
-                  <p className="text-xs text-center text-slate-400">
-                    Información cargada directamente desde la base de datos.
-                  </p>
+                  {selectedDate && (
+                    <p className="text-xs text-center text-slate-400 mt-1">
+                      {new Date(selectedDate).toLocaleString()}
+                    </p>
+                  )}
                 </div>
               </div>
             ) : (

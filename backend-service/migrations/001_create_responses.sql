@@ -5,7 +5,7 @@ CREATE TABLE IF NOT EXISTS responses (
     email TEXT NOT NULL UNIQUE,
     motivation_text TEXT,
     favorite_language TEXT NOT NULL
-        CHECK (favorite_language IN ("JavaScript", "Python", "Java", "C#", "Otro")),
+        CHECK (favorite_language IN ('JavaScript', 'Python', 'Java', 'C#', 'Otro')),
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 

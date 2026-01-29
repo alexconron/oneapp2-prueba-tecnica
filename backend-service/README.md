@@ -1,63 +1,79 @@
-# Servicio Backend Boilerplate
+# Backend Service - Survey API
 
-Este servicio es un backend serverless basado en Express.js, diseñado para ejecutarse en AWS Lambda y localmente usando Serverless Framework.
+Servicio RESTful construido con Express.js y Serverless Framework para gestionar las respuestas de la encuesta técnica.
 
-## Requisitos previos
+## 🛠️ Stack Tecnológico
 
-- Node.js 18.x (usa nvm y el archivo `.nvmrc` para seleccionar la versión correcta)
-- npm >= 9
-- [Serverless Framework](https://www.serverless.com/framework/docs/getting-started/)
-- Acceso a AWS CLI (solo para despliegue en la nube)
+- **Runtime**: Node.js 18.x
+- **Framework**: Express.js
+- **Database**: SQLite (`better-sqlite3`)
+- **Despliegue**: Serverless Framework (Offline para local, AWS Lambda compatible)
 
-## Instalación
+## 🚀 Configuración y Ejecución
 
-1. Clona el repositorio y navega a la carpeta del servicio:
+### 1. Instalación de dependencias
 
-   ```sh
-   cd "Prueba Técnica Andain/backend-service"
-   ```
-
-2. Instala la versión correcta de Node.js:
-
-   ```sh
-   nvm install
-   nvm use
-   ```
-
-3. Instala las dependencias:
-
-   ```sh
-   npm install
-   ```
-
-## Ejecución en ambiente de desarrollo
-
-1. Compila el proyecto y ejecuta el entorno offline:
-
-   ```sh
-   npm run dev
-   ```
-
-2. El servicio estará disponible en:
-   - http://localhost:4001/dev/backend/
-   - http://localhost:4001/dev/backend/endpoint1
-   - http://localhost:4001/dev/backend/endpoint2
-
-## Probar los endpoints
-
-Puedes probar los endpoints usando `curl`:
-
-```sh
-curl -i http://localhost:4001/dev/backend/
-curl -i http://localhost:4001/dev/backend/endpoint1
-curl -i http://localhost:4001/dev/backend/endpoint2
+```bash
+npm install
 ```
 
-## Variables de entorno
+### 2. Ejecutar en local
 
-- `BASE_PATH`: Define el path base del servicio. Por defecto es el nombre del servicio.
+```bash
+npm run dev
+```
 
-## Notas
+El servicio se levantará en el puerto **4001**.
+Base URL local: `http://localhost:4001/dev/backend` (definido en `serverless.yml`).
 
-- El runtime configurado para AWS Lambda es `nodejs18.x`.
-- Para cualquier error relacionado con versiones de Node.js, asegúrate de usar la versión especificada en `.nvmrc`.
+## 💾 Base de Datos
+
+El proyecto utiliza **SQLite** como base de datos local.
+
+- El archivo de BD se crea en: `./data/app.db`
+- **Migraciones Automáticas**: Al iniciar la aplicación, el sistema verifica y ejecuta el script de migración ubicado en `migrations/001_create_responses.sql` si la tabla no existe.
+- **Reiniciar BD**: Para reiniciar la base de datos desde cero, simplemente elimina el archivo `./data/app.db` y reinicia el servidor.
+
+### Esquema de Datos (`responses`)
+
+| Columna           | Tipo      | Restricciones             |
+| ----------------- | --------- | ------------------------- |
+| id                | INTEGER   | PK, Auto Increment        |
+| email             | TEXT      | Unique, Not Null          |
+| motivation_text   | TEXT      | Nullable                  |
+| favorite_language | TEXT      | Not Null, Check (List)    |
+| created_at        | TIMESTAMP | Default Current Timestamp |
+
+## 🔌 API Reference
+
+### Crear Respuesta
+
+**POST** `/responses`
+
+```json
+{
+  "email": "dev@example.com",
+  "favorite_language": "Python",
+  "motivation_text": "Me gusta la IA"
+}
+```
+
+### Obtener Estadísticas
+
+**GET** `/responses/stats`
+Retorna la distribución de lenguajes favoritos.
+
+### Obtener Recientes
+
+**GET** `/responses/recent`
+Retorna las últimas 5 respuestas para el dashboard.
+
+### Contar Totales
+
+**GET** `/responses/count`
+Retorna `{ total: number }`.
+
+### Obtener Detalle por Email
+
+**GET** `/responses/:email`
+Retorna el detalle completo de una respuesta específica (incluyendo el texto de motivación).

@@ -5,7 +5,7 @@ import {
   getRecentResponses,
   getLanguageStats,
   getResponseByEmail,
-} from "../repositories/response.repository.js";
+} from "../repositories/response.repository";
 
 const allowedLanguagues = new Set([
   "JavaScript",
